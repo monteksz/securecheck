@@ -9,6 +9,7 @@ jobs:
   backend:
     name: Backend + scanner tests (PostgreSQL + Redis)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -35,8 +36,11 @@ jobs:
           python-version: "3.12"
       - name: Install backend + scanner
         run: pip install -e "backend[dev]"
-      - name: Run scanner and backend tests
-        run: cd backend && python -m pytest -q
+      - name: Run scanner tests
+        run: cd backend && python -m pytest -q scanner_tests
+      - name: Run backend tests
+        if: ${{ !cancelled() }}
+        run: cd backend && python -m pytest -q tests
 
   frontend:
     name: Frontend typecheck, lint, unit tests, build
