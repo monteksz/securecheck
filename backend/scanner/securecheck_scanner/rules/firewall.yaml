@@ -1,0 +1,40 @@
+schema_version: 1
+rules:
+  - id: FW-001
+    name: A supported host firewall should be active
+    category: firewall
+    severity: high
+    description: >
+      One of the supported firewall implementations (UFW, firewalld, nftables)
+      must be active and its ruleset inspectable. A running firewall service is
+      not by itself evidence of filtering; the active state and ruleset are
+      queried read-only (ufw status verbose, firewall-cmd --state,
+      nft list ruleset).
+    handler: firewall_active
+    expected: "at least one of ufw, firewalld, nftables active"
+    recommendation: >
+      Enable one supported firewall with a default-deny inbound policy. Raw
+      iptables-only configurations are not inspected by this rule.
+    platforms: [linux]
+
+  - id: FW-002
+    name: Firewall default inbound policy should deny
+    category: firewall
+    severity: medium
+    description: >
+      The default inbound policy of the active firewall should drop or reject
+      traffic that is not explicitly allowed.
+    handler: firewall_default_deny
+    expected: "default inbound policy deny"
+    recommendation: "Set the default inbound policy to deny and add explicit allow rules for required services."
+    platforms: [linux]
+
+  - id: FW-003
+    name: Firewall service should be enabled at boot
+    category: firewall
+    severity: low
+    description: "The active firewall's systemd unit should be enabled so the ruleset is applied at boot."
+    handler: firewall_boot_enabled
+    expected: "systemctl is-enabled <firewall> = enabled"
+    recommendation: "Enable the firewall unit at boot (for example `systemctl enable ufw`)."
+    platforms: [linux]

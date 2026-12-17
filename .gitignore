@@ -1,0 +1,53 @@
+# --- Local configuration and secrets (never commit) -------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+
+# --- Python -----------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Node / frontend ---------------------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+.vite/
+
+# --- Runtime data, logs and test output --------------------------------------------------------
+data/
+artifacts/
+*.log
+*.db
+*.sqlite3
+*.sqlite3-journal
+*.dump
+*.sql
+backend/scanner_tests/.artifacts/
+backend/tests/.artifacts/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# --- Editors / OS ------------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

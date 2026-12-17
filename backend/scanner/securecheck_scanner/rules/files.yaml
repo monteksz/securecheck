@@ -1,0 +1,29 @@
+schema_version: 1
+rules:
+  - id: PERM-001
+    name: Sensitive system files should have safe permissions
+    category: files
+    severity: high
+    description: >
+      /etc/passwd, /etc/group, /etc/shadow, /etc/gshadow, /etc/sudoers and
+      /etc/ssh/sshd_config must be owned by root and not writable by group or
+      others; shadow files must not be world-accessible at all. Only stat
+      metadata is read.
+    handler: files_sensitive_permissions
+    expected: >
+      owner uid 0; no group/other write; shadow/gshadow not world accessible
+    recommendation: "Correct ownership to root and remove group/other write permissions on these files."
+    platforms: [linux]
+
+  - id: PERM-002
+    name: No world-writable files should exist in policy paths
+    category: files
+    severity: medium
+    description: >
+      A bounded traversal (roots /etc, /usr/local/bin, /opt; max depth 4;
+      max 3000 files; 3 second budget; symlinks skipped) looks for
+      world-writable regular files. Scan bounds are reported in the evidence.
+    handler: files_world_writable
+    expected: "no world-writable regular files"
+    recommendation: "Remove the world-write bit from files that do not need it."
+    platforms: [linux]

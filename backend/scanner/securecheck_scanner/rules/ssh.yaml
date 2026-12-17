@@ -1,0 +1,135 @@
+schema_version: 1
+rules:
+  - id: SSH-001
+    name: SSH root login should be disabled
+    category: ssh
+    severity: high
+    description: >
+      The effective sshd configuration must not permit root to log in directly.
+      Values are taken from `sshd -T` or `sshd -G`, or from parsing sshd_config and
+      its Includes with OpenSSH defaults when the effective configuration cannot
+      be resolved.
+    handler: ssh_root_login
+    expected: "PermitRootLogin no"
+    recommendation: >
+      Set PasswordAuthentication/root login policy explicitly: PermitRootLogin no
+      in the effective sshd_config, then reload sshd during a maintenance window.
+      SecureCheck never changes sshd itself.
+    platforms: [linux]
+
+  - id: SSH-002
+    name: SSH password authentication should be disabled
+    category: ssh
+    severity: high
+    description: >
+      PasswordAuthentication should be disabled so that SSH access requires a
+      key or another non-password method.
+    handler: ssh_password_auth
+    expected: "PasswordAuthentication no"
+    recommendation: "Disable password authentication after confirming key-based access works for every account."
+    platforms: [linux]
+
+  - id: SSH-003
+    name: SSH public key authentication should be enabled
+    category: ssh
+    severity: medium
+    description: >
+      Public key authentication should be enabled so that accounts can log in
+      without a reusable password.
+    handler: ssh_pubkey_auth
+    expected: "PubkeyAuthentication yes"
+    recommendation: "Set PubkeyAuthentication yes and deploy authorized_keys for the accounts that need SSH access."
+    platforms: [linux]
+
+  - id: SSH-004
+    name: SSH protocol 1 should not be enabled
+    category: ssh
+    severity: high
+    description: >
+      Only SSH protocol 2 should be accepted. Modern OpenSSH defaults to protocol 2;
+      an explicit legacy protocol configuration is reported as a failure.
+    handler: ssh_protocol
+    expected: "protocol 2 only"
+    recommendation: "Remove legacy Protocol 1 configuration and use a supported OpenSSH release."
+    platforms: [linux]
+
+  - id: SSH-005
+    name: SSH MaxAuthTries should be within policy
+    category: ssh
+    severity: medium
+    description: >
+      MaxAuthTries limits how many authentication attempts a client may make per
+      connection. The configured policy maximum is 4.
+    handler: ssh_max_auth_tries
+    expected: "MaxAuthTries <= 4"
+    recommendation: "Set MaxAuthTries to 4 or lower."
+    platforms: [linux]
+    check:
+      max_auth_tries: 4
+
+  - id: SSH-006
+    name: SSH should refuse empty passwords
+    category: ssh
+    severity: high
+    description: "PermitEmptyPasswords must be no; otherwise accounts with empty password fields can log in."
+    handler: ssh_empty_passwords
+    expected: "PermitEmptyPasswords no"
+    recommendation: "Set PermitEmptyPasswords no."
+    platforms: [linux]
+
+  - id: SSH-007
+    name: SSH X11 forwarding should be disabled
+    category: ssh
+    severity: low
+    description: "X11 forwarding enlarges the SSH attack surface and should be disabled on servers."
+    handler: ssh_x11_forwarding
+    expected: "X11Forwarding no"
+    recommendation: "Set X11Forwarding no."
+    platforms: [linux]
+
+  - id: SSH-008
+    name: SSH host private keys should be owner-only
+    category: ssh
+    severity: high
+    description: >
+      Private host keys in /etc/ssh/ssh_host_*_key must not be readable or
+      writable by group or others, and must be owned by root. Only file
+      metadata is inspected; key material is never read.
+    handler: ssh_host_key_permissions
+    expected: "mode 0600 or 0400, owner uid 0"
+    recommendation: "Restrict host private keys to owner-only permissions (0600) and root ownership."
+    platforms: [linux]
+
+  - id: SSH-009
+    name: sshd configuration file permissions should be restricted
+    category: ssh
+    severity: high
+    description: >
+      /etc/ssh/sshd_config must be owned by root and must not be writable by
+      group or others, otherwise a non-root user could change SSH policy.
+    handler: sshd_config_permissions
+    expected: "owner uid 0, not group/other writable"
+    recommendation: "Set ownership root:root, mode 0644 (or 0600), and remove group/other write permission."
+    platforms: [linux]
+
+  - id: SSH-010
+    name: SSH user environment processing should be disabled
+    category: ssh
+    severity: medium
+    description: "PermitUserEnvironment allows users to set environment options via ~/.ssh/environment and should be off."
+    handler: ssh_permit_user_environment
+    expected: "PermitUserEnvironment no"
+    recommendation: "Set PermitUserEnvironment no."
+    platforms: [linux]
+
+  - id: SSH-011
+    name: SSH LoginGraceTime should be within policy
+    category: ssh
+    severity: low
+    description: "LoginGraceTime bounds how long a connection may stay unauthenticated. Policy maximum: 60 seconds."
+    handler: ssh_login_grace_time
+    expected: "LoginGraceTime <= 60s"
+    recommendation: "Set LoginGraceTime to 60 seconds or lower."
+    platforms: [linux]
+    check:
+      max_login_grace_seconds: 60

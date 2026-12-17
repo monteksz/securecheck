@@ -1,0 +1,39 @@
+schema_version: 1
+rules:
+  - id: PKG-001
+    name: Distribution should be within the supported package baseline
+    category: packages
+    severity: low
+    description: >
+      Package assurance checks support the Debian/Ubuntu family (dpkg/apt), the
+      RHEL/Fedora family (rpm/dnf) and Alpine (apk inventory only). Other
+      distributions are reported as UNKNOWN rather than failed.
+    handler: pkg_supported_distribution
+    expected: "supported distribution and package manager"
+    recommendation: "Use a supported distribution for package assurance checks, or review packages manually."
+    platforms: [linux]
+
+  - id: PKG-002
+    name: No security updates should be pending
+    category: packages
+    severity: high
+    description: >
+      Security updates are counted only where the package manager can classify
+      them: apt source repositories containing 'security' or
+      `dnf updateinfo list --security --cacheonly`. General available updates
+      are reported separately and are not treated as vulnerabilities. When the
+      classification is unavailable the result is UNKNOWN.
+    handler: pkg_security_updates
+    expected: "0 pending security updates"
+    recommendation: "Apply pending security updates through your normal patch management process."
+    platforms: [linux]
+
+  - id: PKG-003
+    name: Package inventory should be readable
+    category: packages
+    severity: low
+    description: "The installed package database (dpkg-query, rpm or apk) must be queryable."
+    handler: pkg_inventory_readable
+    expected: "installed package count > 0"
+    recommendation: "Investigate why the package manager cannot list installed packages."
+    platforms: [linux]

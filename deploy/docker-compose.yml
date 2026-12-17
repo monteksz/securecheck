@@ -1,0 +1,129 @@
+name: securecheck
+
+x-app-env: &app-env
+  SECURECHECK_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-securecheck}:${POSTGRES_PASSWORD:?set a strong unique POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-securecheck}
+  SECURECHECK_REDIS_URL: redis://redis:6379/0
+  SECURECHECK_REPORTS_DIR: /data/reports
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-securecheck}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a strong unique POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-securecheck}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-securecheck} -d ${POSTGRES_DB:-securecheck}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    # not published on the host by default
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    # not published on the host by default
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      <<: *app-env
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn securecheck.main:app --host 0.0.0.0 --port 8000 --workers 1 --proxy-headers"]
+    volumes:
+      - reports:/data/reports
+    ports:
+      - "127.0.0.1:${SECURECHECK_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      <<: *app-env
+    command: ["sh", "-c", "exec celery -A securecheck.worker.celery_app.celery_app worker -Q audits --loglevel=info --concurrency=2"]
+    volumes:
+      - reports:/data/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A securecheck.worker.celery_app.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 40s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # loopback-only by default (same as the API); only the port number is configurable
+      - "127.0.0.1:${SECURECHECK_WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # Optional SSH testbed: docker compose -f deploy/docker-compose.yml --profile testbed up -d
+  # Reachable from the worker as hostname "ssh-target" (port 22) inside the compose network.
+  ssh-target:
+    profiles: ["testbed"]
+    build:
+      context: ..
+      dockerfile: deploy/testbed/Dockerfile
+    hostname: ssh-target
+    ports:
+      - "127.0.0.1:2223:22"
+    healthcheck:
+      test: ["CMD-SHELL", "ss -ltn | grep -q ':22 '"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:
+  reports:

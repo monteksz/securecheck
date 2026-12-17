@@ -1,0 +1,53 @@
+schema_version: 1
+rules:
+  - id: USR-001
+    name: Only root should have UID 0
+    category: users
+    severity: critical
+    description: >
+      Any account other than root with UID 0 is a second superuser and a
+      persistence path. /etc/passwd is parsed for uid 0 entries.
+    handler: users_uid_zero
+    expected: "only 'root' has uid 0"
+    recommendation: "Remove or reassign the UID of any additional account with UID 0."
+    platforms: [linux]
+
+  - id: USR-002
+    name: No login account should have an empty password
+    category: users
+    severity: critical
+    description: >
+      /etc/shadow entries with an empty password field allow password-less
+      login for accounts that have a login shell. Password hashes are classified
+      and discarded; they never appear in evidence.
+    handler: users_empty_password
+    expected: "no account with a login shell has an empty shadow password field"
+    recommendation: "Lock or set a strong password for the affected accounts."
+    platforms: [linux]
+
+  - id: USR-003
+    name: Administrative group membership should be within policy
+    category: users
+    severity: medium
+    description: >
+      Members of sudo/wheel/admin groups can gain root privileges. The policy
+      allows at most the configured number of members across these groups.
+    handler: users_privileged_group_members
+    expected: "<= 1 member in sudo, wheel, admin (policy)"
+    recommendation: "Reduce administrative group membership to the accounts that require it."
+    platforms: [linux]
+    check:
+      privileged_groups: [sudo, wheel, admin]
+      max_members: 1
+
+  - id: USR-004
+    name: Sudoers should not grant password-less sudo
+    category: users
+    severity: medium
+    description: >
+      /etc/sudoers and /etc/sudoers.d are searched for NOPASSWD entries, which
+      allow privilege escalation without re-authentication.
+    handler: users_sudoers_nopasswd
+    expected: "no NOPASSWD entries"
+    recommendation: "Remove NOPASSWD from sudoers rules where interactive authentication is feasible."
+    platforms: [linux]

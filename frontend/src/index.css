@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 248 250 252;
+  --surface: 255 255 255;
+  --raised: 241 245 249;
+  --border: 226 232 240;
+  --fg: 15 23 42;
+  --muted: 100 116 139;
+  --accent: 5 150 105;
+  --accent-fg: 255 255 255;
+}
+
+.dark {
+  --bg: 9 12 20;
+  --surface: 17 22 33;
+  --raised: 24 31 45;
+  --border: 36 45 62;
+  --fg: 226 232 240;
+  --muted: 130 144 166;
+  --accent: 16 185 129;
+  --accent-fg: 3 10 8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-fg antialiased;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+*:focus-visible {
+  @apply outline-none ring-2 ring-accent/60 ring-offset-2 ring-offset-bg;
+}
+
+::selection {
+  @apply bg-accent/25;
+}
+
+/* Markdown documentation body */
+.md-body {
+  @apply text-[15px] leading-7 text-fg;
+}
+.md-body h2 {
+  @apply mt-9 mb-3 scroll-mt-24 text-xl font-semibold tracking-tight;
+}
+.md-body h3 {
+  @apply mt-6 mb-2 scroll-mt-24 text-base font-semibold;
+}
+.md-body p {
+  @apply my-3 text-fg/90;
+}
+.md-body a {
+  @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
+}
+.md-body ul {
+  @apply my-3 list-disc space-y-1 pl-5;
+}
+.md-body ol {
+  @apply my-3 list-decimal space-y-1 pl-5;
+}
+.md-body code {
+  @apply rounded bg-raised px-1.5 py-0.5 font-mono text-[13px] text-fg;
+}
+.md-body pre {
+  @apply my-4 overflow-x-auto rounded-lg border border-border bg-raised p-4 font-mono text-[12.5px] leading-6;
+}
+.md-body pre code {
+  @apply bg-transparent p-0 text-[12.5px];
+}
+.md-body blockquote {
+  @apply my-4 border-l-2 border-accent/60 bg-accent/5 py-2 pl-4 pr-3 text-sm text-fg/80;
+}
+.md-body table {
+  @apply my-4 w-full border-collapse text-sm;
+}
+.md-body th {
+  @apply border-b border-border px-2 py-1.5 text-left font-medium text-muted;
+}
+.md-body td {
+  @apply border-b border-border/60 px-2 py-1.5 align-top;
+}
+.md-body hr {
+  @apply my-8 border-border;
+}

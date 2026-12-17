@@ -1,0 +1,18 @@
+# Local development/test services (PostgreSQL + Redis) for running the backend outside Compose.
+name: securecheck-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: securecheck
+      POSTGRES_PASSWORD: securecheck-dev-password
+      POSTGRES_DB: securecheck
+    ports:
+      - "127.0.0.1:55432:5432"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:56379:6379"

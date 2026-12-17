@@ -1,0 +1,9 @@
+# Overlay: local targets scan the HOST filesystem read-only instead of the worker container.
+# Usage: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.host-scan.yml up -d
+services:
+  worker:
+    environment:
+      SECURECHECK_LOCAL_SCAN_MODE: host-filesystem
+      SECURECHECK_LOCAL_ROOT_PREFIX: /host
+    volumes:
+      - /:/host:ro

@@ -1,0 +1,46 @@
+schema_version: 1
+rules:
+  - id: SVC-001
+    name: No systemd service should be in a failed state
+    category: services
+    severity: medium
+    description: >
+      systemctl list-units --state=failed must be empty. Failed units can
+      indicate broken security controls or crashes.
+    handler: svc_no_failed_units
+    expected: "no failed service units"
+    recommendation: "Investigate each failed unit (journalctl -u <unit>)."
+    platforms: [linux]
+
+  - id: SVC-002
+    name: Service inventory should be readable
+    category: services
+    severity: low
+    description: "The running service inventory must be enumerable via systemctl. Non-systemd targets are NOT_APPLICABLE."
+    handler: svc_inventory_readable
+    expected: "systemctl reports running services"
+    recommendation: "Ensure systemd is available or account for missing service visibility."
+    platforms: [linux]
+
+  - id: SVC-003
+    name: No legacy or cleartext network service should be active
+    category: services
+    severity: medium
+    description: >
+      Known legacy services (telnet, rsh, rlogin, ftp variants, tftp, xinetd)
+      should not be running. Only services present in the running unit list are
+      reported; unfamiliar services are never labelled malicious.
+    handler: svc_no_legacy_services
+    expected: "no legacy services active"
+    recommendation: "Disable legacy cleartext services and replace them with SSH/SFTP or TLS-based equivalents."
+    platforms: [linux]
+
+  - id: SVC-004
+    name: Audit logging service should be active
+    category: services
+    severity: medium
+    description: "auditd.service should be installed and running to record security-relevant events."
+    handler: svc_auditd_active
+    expected: "auditd.service active"
+    recommendation: "Install and enable auditd (package audit) with a reviewed ruleset."
+    platforms: [linux]
